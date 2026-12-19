@@ -30,12 +30,18 @@ jobs:
           cat << 'EOF' > capacitor.config.json
           {
             "appId": "com.example.colorsizeapp",
-            "appName": "ColorSizeApp",
+            "appName": "Wingo 30s",
             "webDir": "www"
           }
           EOF
           npx cap add android
           npx cap sync android
+
+      - name: Generate App Icons
+        run: |
+          mkdir -p assets
+          cp 1797650866310.png assets/icon.png
+          npx @capacitor/assets generate --iconBackgroundColor '#6d28d9' --iconBackgroundColorDark '#6d28d9' --android
 
       - name: Build Debug APK
         run: |
