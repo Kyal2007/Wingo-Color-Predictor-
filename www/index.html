@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Color Size Number Generator</title>
+  <title>Wingo 30s</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -67,10 +67,6 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      transition: transform 0.15s ease;
-    }
-    .orb.spinning {
-      transform: scale(1.07) rotate(10deg);
     }
     .num {
       font-size: 54px;
@@ -160,7 +156,6 @@
     const historyList = document.getElementById("historyList");
 
     const history = [];
-    let spinning = false;
     let lastSlotKey = null;
 
     function getMyanmarParts(now = new Date()) {
@@ -199,10 +194,7 @@
     }
 
     function pickOutcome() {
-      const isBig = Math.random() < 0.5;
-      const num = isBig
-        ? 5 + Math.floor(Math.random() * 5) // 5..9
-        : Math.floor(Math.random() * 5);     // 0..4
+      const num = Math.floor(Math.random() * 10); // 0–9 ညီတူမျှတူ (10% စီ)
       return { num, ...getMetaForNumber(num) };
     }
 
@@ -227,28 +219,13 @@
       });
     }
 
-    function runAutoSpin(slotKey) {
-      if (spinning) return;
-      spinning = true;
+    function applyInstantResult(slotKey) {
       lastSlotKey = slotKey;
-      orb.classList.add("spinning");
-
-      const ticks = 10;
-      let count = 0;
-      const timer = setInterval(() => {
-        renderOutcome(pickOutcome());
-        count += 1;
-        if (count >= ticks) {
-          clearInterval(timer);
-          const finalItem = pickOutcome();
-          renderOutcome(finalItem);
-          orb.classList.remove("spinning");
-          history.unshift(finalItem);
-          if (history.length > 15) history.pop();
-          renderHistory();
-          spinning = false;
-        }
-      }, 75);
+      const item = pickOutcome();
+      renderOutcome(item);
+      history.unshift(item);
+      if (history.length > 15) history.pop();
+      renderHistory();
     }
 
     function syncClock() {
@@ -256,10 +233,8 @@
       mmTimeEl.textContent = `MMT ${h}:${m}:${sStr}`;
       countdownText.textContent = `${remaining}s`;
 
-      if (lastSlotKey === null) {
-        runAutoSpin(slotKey);
-      } else if (slotKey !== lastSlotKey) {
-        runAutoSpin(slotKey);
+      if (lastSlotKey === null || slotKey !== lastSlotKey) {
+        applyInstantResult(slotKey);
       }
     }
 
