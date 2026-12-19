@@ -8,6 +8,8 @@
     :root {
       --bg: #0f172a;
       --card: #1e293b;
+      --row-alt: #172033;
+      --border: rgba(148, 163, 184, 0.16);
       --text: #f8fafc;
       --muted: #94a3b8;
       --red: #ef4444;
@@ -23,20 +25,19 @@
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      align-items: center;
-      padding: 20px;
+      padding: 18px;
     }
     .app {
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
     .card {
       background: var(--card);
       border-radius: 20px;
-      padding: 24px;
+      padding: 20px;
       text-align: center;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
@@ -46,7 +47,7 @@
       align-items: center;
       font-size: 13px;
       color: var(--muted);
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       background: #0f172a;
       padding: 10px 14px;
       border-radius: 12px;
@@ -57,9 +58,9 @@
       font-size: 15px;
     }
     .orb {
-      width: 148px;
-      height: 148px;
-      margin: 0 auto 16px;
+      width: 132px;
+      height: 132px;
+      margin: 0 auto 14px;
       border-radius: 50%;
       border: 4px solid rgba(255, 255, 255, 0.25);
       background: var(--red);
@@ -69,14 +70,14 @@
       justify-content: center;
     }
     .num {
-      font-size: 54px;
+      font-size: 50px;
       font-weight: 800;
       line-height: 1;
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
     }
     .size-label {
       margin-top: 6px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.08em;
       background: rgba(15, 23, 42, 0.65);
@@ -84,9 +85,9 @@
       border-radius: 999px;
     }
     .color-name {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 700;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     .rule-note {
       font-size: 12px;
@@ -94,34 +95,73 @@
     }
     .history {
       background: var(--card);
-      border-radius: 16px;
-      padding: 14px 16px;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
     }
-    .history-title {
+    .history-header {
+      padding: 12px 16px;
       font-size: 13px;
       color: var(--muted);
-      margin-bottom: 10px;
-    }
-    .history-list {
+      border-bottom: 1px solid var(--border);
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      justify-content: space-between;
     }
-    .chip {
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    thead th {
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    tbody td {
+      padding: 12px 8px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    tbody tr:nth-child(even) {
+      background: var(--row-alt);
+    }
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+    .num-cell {
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .num-red { color: #f87171; }
+    .num-green { color: #4ade80; }
+    .num-purple { color: #c084fc; }
+    .size-cell {
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+    .dots {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: #0f172a;
-      font-size: 13px;
-      font-weight: 600;
     }
     .dot {
       width: 12px;
       height: 12px;
       border-radius: 50%;
-      flex-shrink: 0;
+      display: inline-block;
+    }
+    .empty-row td {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 20px 12px;
     }
   </style>
 </head>
@@ -141,8 +181,24 @@
     </section>
 
     <section class="history">
-      <div class="history-title">မှတ်တမ်း (နောက်ဆုံး ၁၅ ကြိမ်)</div>
-      <div id="historyList" class="history-list"></div>
+      <div class="history-header">
+        <span>ဂိမ်းမှတ်တမ်း</span>
+        <span id="historyCount">0 ကြိမ်</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>နံပါတ်</th>
+            <th>ကြီးသေး</th>
+            <th>အရောင်</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr class="empty-row">
+            <td colspan="3">နောက်တစ်ကြိမ် ရလဒ်အသစ်ကျမှ မှတ်တမ်းထဲ ထည့်ပါမည်</td>
+          </tr>
+        </tbody>
+      </table>
     </section>
   </main>
 
@@ -153,9 +209,11 @@
     const colorText = document.getElementById("colorText");
     const mmTimeEl = document.getElementById("mmTime");
     const countdownText = document.getElementById("countdownText");
-    const historyList = document.getElementById("historyList");
+    const historyBody = document.getElementById("historyBody");
+    const historyCount = document.getElementById("historyCount");
 
     const history = [];
+    let currentItem = null;
     let lastSlotKey = null;
 
     function getMyanmarParts(now = new Date()) {
@@ -173,28 +231,49 @@
 
     function getMetaForNumber(n) {
       const size = n >= 5 ? "BIG" : "SMALL";
+      const sizeMy = n >= 5 ? "အကြီး" : "အသေး";
       if (n === 0) {
         return {
           size,
+          sizeMy,
           label: "အနီ / ခရမ်း",
-          bg: "linear-gradient(90deg, var(--red) 0% 50%, var(--purple) 50% 100%)"
+          bg: "linear-gradient(90deg, var(--red) 0% 50%, var(--purple) 50% 100%)",
+          numClass: "num-purple",
+          dots: ["var(--red)", "var(--purple)"]
         };
       }
       if (n === 5) {
         return {
           size,
+          sizeMy,
           label: "အစိမ်း / ခရမ်း",
-          bg: "linear-gradient(90deg, var(--green) 0% 50%, var(--purple) 50% 100%)"
+          bg: "linear-gradient(90deg, var(--green) 0% 50%, var(--purple) 50% 100%)",
+          numClass: "num-purple",
+          dots: ["var(--green)", "var(--purple)"]
         };
       }
       if ([1, 3, 7, 9].includes(n)) {
-        return { size, label: "အစိမ်း", bg: "var(--green)" };
+        return {
+          size,
+          sizeMy,
+          label: "အစိမ်း",
+          bg: "var(--green)",
+          numClass: "num-green",
+          dots: ["var(--green)"]
+        };
       }
-      return { size, label: "အနီ", bg: "var(--red)" };
+      return {
+        size,
+        sizeMy,
+        label: "အနီ",
+        bg: "var(--red)",
+        numClass: "num-red",
+        dots: ["var(--red)"]
+      };
     }
 
     function pickOutcome() {
-      const num = Math.floor(Math.random() * 10); // 0–9 ညီတူမျှတူ (10% စီ)
+      const num = Math.floor(Math.random() * 10);
       return { num, ...getMetaForNumber(num) };
     }
 
@@ -206,26 +285,58 @@
     }
 
     function renderHistory() {
-      historyList.innerHTML = "";
+      historyCount.textContent = `${history.length} ကြိမ်`;
+      if (history.length === 0) {
+        historyBody.innerHTML = `
+          <tr class="empty-row">
+            <td colspan="3">နောက်တစ်ကြိမ် ရလဒ်အသစ်ကျမှ မှတ်တမ်းထဲ ထည့်ပါမည်</td>
+          </tr>
+        `;
+        return;
+      }
+
+      historyBody.innerHTML = "";
       history.forEach((item) => {
-        const chip = document.createElement("span");
-        chip.className = "chip";
-        const dot = document.createElement("span");
-        dot.className = "dot";
-        dot.style.background = item.bg;
-        chip.appendChild(dot);
-        chip.appendChild(document.createTextNode(`${item.num} (${item.size[0]})`));
-        historyList.appendChild(chip);
+        const tr = document.createElement("tr");
+
+        const tdNum = document.createElement("td");
+        tdNum.className = `num-cell ${item.numClass}`;
+        tdNum.textContent = item.num;
+
+        const tdSize = document.createElement("td");
+        tdSize.className = "size-cell";
+        tdSize.textContent = item.sizeMy;
+
+        const tdColor = document.createElement("td");
+        const dotsWrap = document.createElement("span");
+        dotsWrap.className = "dots";
+        item.dots.forEach((colorVar) => {
+          const dot = document.createElement("span");
+          dot.className = "dot";
+          dot.style.background = colorVar;
+          dotsWrap.appendChild(dot);
+        });
+        tdColor.appendChild(dotsWrap);
+
+        tr.appendChild(tdNum);
+        tr.appendChild(tdSize);
+        tr.appendChild(tdColor);
+        historyBody.appendChild(tr);
       });
     }
 
-    function applyInstantResult(slotKey) {
+    function applySlotResult(slotKey) {
+      const isFirstLoad = lastSlotKey === null;
       lastSlotKey = slotKey;
-      const item = pickOutcome();
-      renderOutcome(item);
-      history.unshift(item);
-      if (history.length > 15) history.pop();
-      renderHistory();
+
+      if (!isFirstLoad && currentItem !== null) {
+        history.unshift(currentItem);
+        if (history.length > 15) history.pop();
+        renderHistory();
+      }
+
+      currentItem = pickOutcome();
+      renderOutcome(currentItem);
     }
 
     function syncClock() {
@@ -234,10 +345,11 @@
       countdownText.textContent = `${remaining}s`;
 
       if (lastSlotKey === null || slotKey !== lastSlotKey) {
-        applyInstantResult(slotKey);
+        applySlotResult(slotKey);
       }
     }
 
+    renderHistory();
     syncClock();
     setInterval(syncClock, 250);
   </script>
