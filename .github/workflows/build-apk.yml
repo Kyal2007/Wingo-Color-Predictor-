@@ -16,18 +16,29 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Set up Java 17
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
-      - name: Initialize Capacitor and Build APK
+      - name: Setup Capacitor
         run: |
+          test -f www/index.html
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "ColorSizeApp" "com.example.colorsizeapp" --web-dir www
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.example.colorsizeapp",
+            "appName": "ColorSizeApp",
+            "webDir": "www"
+          }
+          EOF
           npx cap add android
+          npx cap sync android
+
+      - name: Build Debug APK
+        run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
