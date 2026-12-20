@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wingo 30s</title>
+  <title>WinGo 30s / 1Min</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -15,6 +15,7 @@
       --red: #ef4444;
       --green: #22c55e;
       --purple: #a855f7;
+      --blue: #2563eb;
     }
     * { box-sizing: border-box; }
     body {
@@ -33,6 +34,31 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+    }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 16px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    }
+    .tab-btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
     }
     .card {
       background: var(--card);
@@ -113,7 +139,7 @@
       table-layout: fixed;
     }
     thead th {
-      background: #2563eb;
+      background: var(--blue);
       color: #ffffff;
       font-size: 14px;
       font-weight: 700;
@@ -167,10 +193,15 @@
 </head>
 <body>
   <main class="app">
+    <nav class="mode-tabs" aria-label="WinGo Mode">
+      <button id="tab30s" class="tab-btn active" type="button">WinGo 30s</button>
+      <button id="tab1m" class="tab-btn" type="button">WinGo 1Min</button>
+    </nav>
+
     <section class="card">
       <div class="timer-bar">
         <span id="mmTime">MMT --:--:--</span>
-        <span>နောက်တစ်ကြိမ်: <span id="countdownText" class="countdown">30s</span></span>
+        <span><span id="modeLabel">30s</span> • <span id="countdownText" class="countdown">30s</span></span>
       </div>
       <div id="orb" class="orb">
         <div id="numText" class="num">-</div>
@@ -182,7 +213,7 @@
 
     <section class="history">
       <div class="history-header">
-        <span>ဂိမ်းမှတ်တမ်း</span>
+        <span id="historyTitle">ဂိမ်းမှတ်တမ်း (WinGo 30s)</span>
         <span id="historyCount">0 ကြိမ်</span>
       </div>
       <table>
@@ -203,6 +234,10 @@
   </main>
 
   <script>
+    const tab30s = document.getElementById("tab30s");
+    const tab1m = document.getElementById("tab1m");
+    const modeLabel = document.getElementById("modeLabel");
+    const historyTitle = document.getElementById("historyTitle");
     const orb = document.getElementById("orb");
     const numText = document.getElementById("numText");
     const sizeText = document.getElementById("sizeText");
@@ -212,21 +247,46 @@
     const historyBody = document.getElementById("historyBody");
     const historyCount = document.getElementById("historyCount");
 
-    const history = [];
-    let currentItem = null;
-    let lastSlotKey = null;
+    let activeMode = "30s";
+
+    const states = {
+      "30s": {
+        name: "WinGo 30s",
+        short: "30s",
+        history: [],
+        currentItem: null,
+        lastSlotKey: null,
+        remaining: 30
+      },
+      "1m": {
+        name: "WinGo 1Min",
+        short: "1Min",
+        history: [],
+        currentItem: null,
+        lastSlotKey: null,
+        remaining: 60
+      }
+    };
 
     function getMyanmarParts(now = new Date()) {
       const mmOffsetMs = 6.5 * 60 * 60 * 1000;
       const mmDate = new Date(now.getTime() + mmOffsetMs);
+      const y = mmDate.getUTCFullYear();
+      const mo = mmDate.getUTCMonth() + 1;
+      const d = mmDate.getUTCDate();
       const h = String(mmDate.getUTCHours()).padStart(2, "0");
       const m = String(mmDate.getUTCMinutes()).padStart(2, "0");
       const s = mmDate.getUTCSeconds();
       const sStr = String(s).padStart(2, "0");
+
       const half = s < 30 ? 0 : 1;
-      const slotKey = `${mmDate.getUTCFullYear()}-${mmDate.getUTCMonth() + 1}-${mmDate.getUTCDate()}-${h}-${m}-${half}`;
-      const remaining = half === 0 ? 30 - s : 60 - s;
-      return { h, m, s, sStr, slotKey, remaining };
+      const slot30s = `${y}-${mo}-${d}-${h}-${m}-${half}`;
+      const remaining30s = half === 0 ? 30 - s : 60 - s;
+
+      const slot1m = `${y}-${mo}-${d}-${h}-${m}`;
+      const remaining1m = 60 - s;
+
+      return { h, m, sStr, slot30s, remaining30s, slot1m, remaining1m };
     }
 
     function getMetaForNumber(n) {
@@ -277,16 +337,23 @@
       return { num, ...getMetaForNumber(num) };
     }
 
-    function renderOutcome(item) {
-      numText.textContent = item.num;
-      sizeText.textContent = item.size;
-      colorText.textContent = `${item.label} • ${item.size}`;
-      orb.style.background = item.bg;
-    }
+    function renderActiveUI() {
+      const st = states[activeMode];
+      tab30s.classList.toggle("active", activeMode === "30s");
+      tab1m.classList.toggle("active", activeMode === "1m");
+      modeLabel.textContent = st.short;
+      historyTitle.textContent = `ဂိမ်းမှတ်တမ်း (${st.name})`;
+      countdownText.textContent = `${st.remaining}s`;
 
-    function renderHistory() {
-      historyCount.textContent = `${history.length} ကြိမ်`;
-      if (history.length === 0) {
+      if (st.currentItem) {
+        numText.textContent = st.currentItem.num;
+        sizeText.textContent = st.currentItem.size;
+        colorText.textContent = `${st.currentItem.label} • ${st.currentItem.size}`;
+        orb.style.background = st.currentItem.bg;
+      }
+
+      historyCount.textContent = `${st.history.length} ကြိမ်`;
+      if (st.history.length === 0) {
         historyBody.innerHTML = `
           <tr class="empty-row">
             <td colspan="3">နောက်တစ်ကြိမ် ရလဒ်အသစ်ကျမှ မှတ်တမ်းထဲ ထည့်ပါမည်</td>
@@ -296,7 +363,7 @@
       }
 
       historyBody.innerHTML = "";
-      history.forEach((item) => {
+      st.history.forEach((item) => {
         const tr = document.createElement("tr");
 
         const tdNum = document.createElement("td");
@@ -325,31 +392,43 @@
       });
     }
 
-    function applySlotResult(slotKey) {
-      const isFirstLoad = lastSlotKey === null;
-      lastSlotKey = slotKey;
+    function updateModeSlot(modeKey, slotKey, remaining) {
+      const st = states[modeKey];
+      st.remaining = remaining;
 
-      if (!isFirstLoad && currentItem !== null) {
-        history.unshift(currentItem);
-        if (history.length > 15) history.pop();
-        renderHistory();
+      const isFirstLoad = st.lastSlotKey === null;
+      if (isFirstLoad || slotKey !== st.lastSlotKey) {
+        st.lastSlotKey = slotKey;
+
+        if (!isFirstLoad && st.currentItem !== null) {
+          st.history.unshift(st.currentItem);
+          if (st.history.length > 15) st.history.pop();
+        }
+
+        st.currentItem = pickOutcome();
       }
-
-      currentItem = pickOutcome();
-      renderOutcome(currentItem);
     }
 
     function syncClock() {
-      const { h, m, sStr, slotKey, remaining } = getMyanmarParts();
-      mmTimeEl.textContent = `MMT ${h}:${m}:${sStr}`;
-      countdownText.textContent = `${remaining}s`;
+      const parts = getMyanmarParts();
+      mmTimeEl.textContent = `MMT ${parts.h}:${parts.m}:${parts.sStr}`;
 
-      if (lastSlotKey === null || slotKey !== lastSlotKey) {
-        applySlotResult(slotKey);
-      }
+      updateModeSlot("30s", parts.slot30s, parts.remaining30s);
+      updateModeSlot("1m", parts.slot1m, parts.remaining1m);
+
+      renderActiveUI();
     }
 
-    renderHistory();
+    tab30s.addEventListener("click", () => {
+      activeMode = "30s";
+      renderActiveUI();
+    });
+
+    tab1m.addEventListener("click", () => {
+      activeMode = "1m";
+      renderActiveUI();
+    });
+
     syncClock();
     setInterval(syncClock, 250);
   </script>
